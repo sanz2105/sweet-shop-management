@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import API_URL from '../config/api';
 import '../styles/Dashboard.css';
 
 /**
@@ -60,11 +61,11 @@ const Dashboard = () => {
   const fetchSweets = async () => {
     try {
       const token = localStorage.getItem('token');
-      let url = 'http://localhost:5000/api/sweets';
+      let url = `${API_URL}/api/sweets`;
 
       // Build search URL with filters if provided
       if (search || category || minPrice || maxPrice) {
-        url = 'http://localhost:5000/api/sweets/search?';
+        url = `${API_URL}/api/sweets/search?`;
         if (search) url += `name=${search}&`;
         if (category) url += `category=${category}&`;
         if (minPrice) url += `minPrice=${minPrice}&`;
@@ -99,7 +100,7 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem('token');
       // Call API to add new sweet
-      await axios.post('http://localhost:5000/api/sweets', newSweet, {
+      await axios.post(`${API_URL}/api/sweets`, newSweet, {
         headers: { Authorization: `Bearer ${token}` },
       });
       
@@ -125,7 +126,7 @@ const Dashboard = () => {
       const token = localStorage.getItem('token');
       // Call purchase API endpoint
       await axios.post(
-        `http://localhost:5000/api/sweets/${sweetId}/purchase`,
+        `${API_URL}/api/sweets/${sweetId}/purchase`,
         { quantity: parseInt(quantity) },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -147,7 +148,7 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem('token');
       // Call delete API endpoint
-      await axios.delete(`http://localhost:5000/api/sweets/${sweetId}`, {
+      await axios.delete(`${API_URL}/api/sweets/${sweetId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       // Refresh sweets list

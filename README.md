@@ -6,6 +6,27 @@ A comprehensive full-stack application for managing a sweet shop's inventory, us
 
 The Sweet Shop Management System is a single-page application (SPA) that demonstrates modern web development practices with a robust API backend, reactive frontend, and comprehensive test coverage. Users can browse sweets, search by name/category/price, and make purchases. Administrators can manage the inventory by adding, updating, and deleting sweets.
 
+## 🚀 Live Demo
+
+**Frontend is now live on Vercel!**
+- 🌐 **Live URL**: https://sweet-shop-management-bay.vercel.app/
+- ⚠️ **Note**: Backend is not deployed (SQLite limitations on Vercel). For full functionality, run the backend locally.
+
+### Running Locally
+
+To use the full application with backend API:
+```bash
+# Terminal 1: Start Backend
+cd backend
+npm install
+npm start  # Runs on http://localhost:5000
+
+# Terminal 2: Start Frontend
+cd frontend
+npm install
+npm start  # Runs on http://localhost:3000
+```
+
 ## Project Architecture
 
 ### Backend
