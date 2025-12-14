@@ -1,0 +1,14 @@
+{
+  "name": "sweet-shop-management",
+  "version": "1.0.0",
+  "description": "Sweet Shop Management System - Full Stack Application",
+  "main": "frontend/package.json",
+  "scripts": {
+    "start": "npm --prefix frontend start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
