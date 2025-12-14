@@ -1,7 +1,13 @@
+// Database Configuration Module
+// Initializes SQLite database and creates required tables for the application
+
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
+// Set database file path
 const dbPath = path.join(__dirname, 'sweets.db');
+
+// Initialize database connection to SQLite
 const db = new sqlite3.Database(dbPath, (err) => {
   if (err) {
     console.error('Database connection error:', err);
@@ -10,10 +16,13 @@ const db = new sqlite3.Database(dbPath, (err) => {
   }
 });
 
-// Initialize database schema
+/**
+ * Initialize database schema
+ * Creates users, sweets, and purchases tables if they don't exist
+ */
 const initializeDB = () => {
   db.serialize(() => {
-    // Users table
+    // Users table: stores user accounts and authentication data
     db.run(`
       CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
