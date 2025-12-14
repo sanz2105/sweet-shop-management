@@ -1,13 +1,35 @@
 const request = require('supertest');
 const app = require('../app');
 const db = require('../db');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 
-// Clean up database before tests
+const JWT_SECRET = 'your-secret-key-change-in-production';
+let adminToken;
+let userToken;
+let sweetId;
+
+// Clean up database before all tests
 beforeAll((done) => {
   db.serialize(() => {
     db.run('DELETE FROM purchases');
     db.run('DELETE FROM sweets');
-    db.run('DELETE FROM users', done);
+    db.run('DELETE FROM users', () => {
+      // Create admin user
+      const hashedPassword = bcrypt.hashSync('adminpass', 10);
+      db.run(
+        "INSERT INTO users (email, password, role) VALUES (?, ?, ?)",
+        ['admin@example.com', hashedPassword, 'admin'],
+        function() {
+          adminToken = jwt.sign(
+            { id: this.lastID, email: 'admin@example.com', role: 'admin' },
+            JWT_SECRET,
+            { expiresIn: '7d' }
+          );
+          done();
+        }
+      );
+    });
   });
 });
 
@@ -21,6 +43,7 @@ describe('Auth Endpoints', () => {
     expect(res.statusCode).toBe(201);
     expect(res.body.token).toBeDefined();
     expect(res.body.userId).toBeDefined();
+    userToken = res.body.token;
   });
 
   test('should not register with duplicate email', async () => {
@@ -64,31 +87,6 @@ describe('Auth Endpoints', () => {
 });
 
 describe('Sweets Endpoints', () => {
-  let token;
-  let adminToken;
-
-  beforeAll(async () => {
-    const userRes = await request(app).post('/api/auth/register').send({
-      email: 'user@sweets.com',
-      password: 'password',
-    });
-    token = userRes.body.token;
-
-    // Create admin user manually
-    db.run("INSERT INTO users (email, password, role) VALUES (?, ?, ?)", 
-      ['admin@sweets.com', '$2a$10$abc...', 'admin'], 
-      function() {
-        // Manually set admin token for testing
-        const jwt = require('jsonwebtoken');
-        adminToken = jwt.sign(
-          { id: this.lastID, email: 'admin@sweets.com', role: 'admin' },
-          'your-secret-key-change-in-production',
-          { expiresIn: '7d' }
-        );
-      }
-    );
-  });
-
   test('should add a sweet (admin only)', async () => {
     const res = await request(app)
       .post('/api/sweets')
@@ -102,12 +100,13 @@ describe('Sweets Endpoints', () => {
 
     expect(res.statusCode).toBe(201);
     expect(res.body.name).toBe('Chocolate Bar');
+    sweetId = res.body.id;
   });
 
   test('should get all sweets', async () => {
     const res = await request(app)
       .get('/api/sweets')
-      .set('Authorization', `Bearer ${token}`);
+      .set('Authorization', `Bearer ${userToken}`);
 
     expect(res.statusCode).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
@@ -126,7 +125,7 @@ describe('Sweets Endpoints', () => {
 
     const res = await request(app)
       .get('/api/sweets/search?name=Gummy')
-      .set('Authorization', `Bearer ${token}`);
+      .set('Authorization', `Bearer ${userToken}`);
 
     expect(res.statusCode).toBe(200);
     expect(res.body.some(s => s.name.includes('Gummy'))).toBe(true);
@@ -135,7 +134,7 @@ describe('Sweets Endpoints', () => {
   test('should deny non-admin from adding sweets', async () => {
     const res = await request(app)
       .post('/api/sweets')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${userToken}`)
       .send({
         name: 'Lollipop',
         category: 'Candy',
@@ -154,40 +153,20 @@ describe('Sweets Endpoints', () => {
 });
 
 describe('Inventory Endpoints', () => {
-  let token;
-  let sweetId;
-
-  beforeAll(async () => {
-    const userRes = await request(app).post('/api/auth/register').send({
-      email: 'inventory@test.com',
-      password: 'password',
-    });
-    token = userRes.body.token;
-
-    // Add a sweet for testing
-    db.run(
-      'INSERT INTO sweets (name, category, price, quantity) VALUES (?, ?, ?, ?)',
-      ['Lolly', 'Candy', 1.5, 100],
-      function() {
-        sweetId = this.lastID;
-      }
-    );
-  });
-
   test('should purchase a sweet and reduce quantity', async () => {
     const res = await request(app)
       .post(`/api/sweets/${sweetId}/purchase`)
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${userToken}`)
       .send({ quantity: 5 });
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.totalPrice).toBe(7.5);
+    expect(res.body.totalPrice).toBeCloseTo(29.95, 2);
   });
 
   test('should fail purchase if out of stock', async () => {
     const res = await request(app)
       .post(`/api/sweets/${sweetId}/purchase`)
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${userToken}`)
       .send({ quantity: 1000 });
 
     expect(res.statusCode).toBe(400);
